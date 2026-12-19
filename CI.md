@@ -173,14 +173,14 @@ promise about nothing.
 
 **Every update merges itself once the checks are green — majors included.**
 That is `.github/workflows/dependabot-auto-merge.yml`, the same file
-everywhere. Two things may differ: the quotes around the cron line, where the
-repository's formatter wants single ones, and the trigger in `tokendealer`.
+everywhere. Only the quotes around the cron line may differ, where the
+repository's formatter wants single ones.
 
-- It runs on `pull_request_target`, so the version on `main` decides, and a push
-  to a Dependabot branch cannot change the rules it is judged by. That is safe
-  only because the workflow never checks out or runs anything from the pull
-  request. `tokendealer` stays on `pull_request`: its CI runs zizmor, which
-  rejects the other trigger.
+- It runs on `pull_request`. GitHub blocks `pull_request_target` on public
+  repositories unless an Actions policy allows it, and the run then ends in
+  `startup_failure` without a job (seen 2026-12-19). What that costs: a person
+  with push access could change this file on a Dependabot branch. The required
+  checks on `main` still hold such a merge.
 - The checks are the gate, whatever the semver level is (decided 2026-08-26:
   every major the workflow ever held back was merged by a person whose whole
   contribution was pressing the button after the checks had answered). A pull
