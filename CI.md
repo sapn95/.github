@@ -172,22 +172,31 @@ has and no others. An entry for something the repository does not use is a
 promise about nothing.
 
 **Every update merges itself once the checks are green — majors included.**
-That is `.github/workflows/dependabot-auto-merge.yml`, byte-identical
-everywhere:
+That is `.github/workflows/dependabot-auto-merge.yml`, the same file
+everywhere. Two things may differ: the quotes around the cron line, where the
+repository's formatter wants single ones, and the trigger in `tokendealer`.
 
+- It runs on `pull_request_target`, so the version on `main` decides, and a push
+  to a Dependabot branch cannot change the rules it is judged by. That is safe
+  only because the workflow never checks out or runs anything from the pull
+  request. `tokendealer` stays on `pull_request`: its CI runs zizmor, which
+  rejects the other trigger.
 - The checks are the gate, whatever the semver level is (decided 2026-08-26:
   every major the workflow ever held back was merged by a person whose whole
   contribution was pressing the button after the checks had answered). A pull
   request that genuinely needs a person first gets the `no-automerge` label,
-  and nothing touches it while the label is on.
+  and nothing touches it while the label is on. The label is read again right
+  before the merge, so it also holds a pull request that is already waiting.
 - What "green" means is GitHub's rollup for the exact commit: the pull request
   must be mergeable, and every check that is not the auto-merge job itself
-  must have passed or been skipped. Check names are never written into the
+  must have passed or been skipped. At least one such check must have reported:
+  an empty list is not green. Check names are never written into the
   file — that is how the copies of it stop being one file — and counting the
   rollup also covers the repository without branch protection (the tap).
 - Every commit on the branch must be authored by `dependabot[bot]` **and** carry
-  a valid signature. Anyone with push access can set a commit's email; nobody
-  else has Dependabot's key. The merge then uses `--match-head-commit`, so
+  a valid signature whose committer is GitHub's `web-flow` or Dependabot.
+  Anyone with push access can set a commit's email and sign with their own key;
+  nobody else can sign as GitHub. The merge then uses `--match-head-commit`, so
   anything pushed while the checks ran aborts it instead of riding in.
 - A daily sweep merges every open Dependabot pull request that passes the same
   vetting, for the runs where the checks finished after the poll gave up.
